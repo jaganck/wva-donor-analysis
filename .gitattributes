@@ -1,0 +1,8 @@
+# The synthetic sample extracts must keep their exact bytes, CRLF line endings
+# included, because a test regenerates them and compares byte for byte. Without
+# this, git on Windows would rewrite CRLF to LF on commit and the test would
+# fail on the CI runner.
+data/sample/*.txt -text
+
+# Everything else uses normal line ending handling.
+* text=auto

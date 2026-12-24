@@ -1,0 +1,120 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wva-donor-analysis"
+version = "1.0.0"
+description = "Predicting which first time one off donors give again, for World Vision Australia."
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "Jaganathan Cuddalore Kanagasabapathy" }]
+keywords = ["analytics", "donor retention", "xgboost", "survival analysis", "nonprofit"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+]
+# Compatible ranges for installing as a package. requirements.txt pins the
+# exact versions the results were checked with.
+dependencies = [
+    "pandas>=2.2,<3",
+    "numpy>=1.26",
+    "scikit-learn>=1.4",
+    "xgboost>=2.0",
+    "lightgbm>=4.0",
+    "shap>=0.44",
+    "lifelines>=0.28",
+    "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+# Hyperparameter tuning is optional: only needed to re run the Optuna search.
+tune = ["optuna>=3.6"]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=5",
+    "ruff>=0.6",
+    "mypy>=1.10",
+    "pre-commit>=3.7",
+    "nbformat>=5.10",
+    "nbclient>=0.10",
+    "ipykernel>=6.29",
+]
+
+[project.scripts]
+wva-pipeline = "wva_donors.pipeline:main"
+wva-sample-data = "wva_donors.synthetic:main"
+wva-tune = "wva_donors.tune:main"
+
+[project.urls]
+Repository = "https://github.com/jaganck/wva-donor-analysis"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# ----------------------------------------------------------------------------
+# Ruff: linting and formatting
+# ----------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-include = ["*.ipynb"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # import sorting
+    "B",        # bugbear
+    "UP",       # pyupgrade
+    "SIM",      # simplify
+    "C4",       # comprehensions
+    "N",        # naming
+    "D",        # docstrings
+    "NPY",      # numpy
+    "PT",       # pytest style
+    "RUF",      # ruff specific
+]
+ignore = [
+    "N803", "N806",  # X / X_train style names are the sklearn convention
+    "D105", "D107",
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D"]
+"notebooks/**" = ["D", "E402", "B018"]
+
+# ----------------------------------------------------------------------------
+# Mypy: static type checks
+# ----------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.12"
+files = ["src"]
+strict = true
+ignore_missing_imports = true
+disallow_any_generics = false
+warn_return_any = false
+
+# ----------------------------------------------------------------------------
+# Pytest and coverage
+# ----------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+markers = ["slow: end to end runs that train the models"]
+filterwarnings = ["error::FutureWarning", "error::pandas.errors.SettingWithCopyWarning"]
+
+[tool.coverage.run]
+source = ["wva_donors"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 90
+exclude_also = ["if __name__ == .__main__.:", "raise SystemExit"]

@@ -1,0 +1,13 @@
+# Exact versions the pipeline and tests were checked with (Python 3.12+).
+# For a looser install use: pip install -e .
+pandas==2.3.3
+numpy==2.3.5
+scikit-learn==1.10.0
+scipy==1.18.1
+xgboost==3.5.0
+lightgbm==4.7.0
+shap==0.54.1
+lifelines==0.30.3
+matplotlib==3.11.2
+# optuna is only needed for the optional hyperparameter search (wva-tune)
+optuna==5.1.0

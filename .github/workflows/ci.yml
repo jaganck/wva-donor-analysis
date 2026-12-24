@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint and type check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+          pip install --no-deps -e .
+      - name: Ruff lint
+        run: ruff check src tests notebooks
+      - name: Ruff format
+        run: ruff format --check src tests notebooks
+      - name: Mypy
+        run: mypy
+
+  test:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+          pip install --no-deps -e .
+      - name: Pytest with coverage
+        run: pytest --cov --cov-report=term --cov-report=xml
+      - name: Pipeline runs end to end on the made up sample
+        run: python -m wva_donors --sample
+      - name: Walkthrough notebook executes
+        if: matrix.python-version == '3.12'
+        run: |
+          python -c "import nbformat; from nbclient import NotebookClient; \
+            nb = nbformat.read('notebooks/walkthrough.ipynb', as_version=4); \
+            NotebookClient(nb, timeout=600, resources={'metadata': {'path': 'notebooks'}}).execute()"
+      - name: Upload sample run outputs
+        if: matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sample-run
+          path: build/sample/
+          retention-days: 7

@@ -1,0 +1,27 @@
+# Run `pre-commit install` once, and these checks run on every commit.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: ^(data/sample|outputs)/
+      - id: end-of-file-fixer
+        exclude: ^(data/sample|outputs)/
+      - id: check-yaml
+      - id: check-toml
+      - id: check-added-large-files
+        args: ["--maxkb=1000"]
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+  # Stops raw donor extracts being committed by accident.
+  - repo: local
+    hooks:
+      - id: no-raw-data
+        name: keep raw donor data out of git
+        entry: raw donor files must never be committed
+        language: fail
+        files: ^data/(raw|clean)/(?!\.gitkeep$)
